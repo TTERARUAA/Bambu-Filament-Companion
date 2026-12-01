@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a reproducible issue without private account data
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include credentials, printer serials, spool IDs, SQLite databases, cloud responses, or private logs."
+  - type: input
+    id: version
+    attributes:
+      label: Companion version
+      placeholder: v0.1.0-beta.1
+    validations:
+      required: true
+  - type: input
+    id: studio
+    attributes:
+      label: Bambu Studio version
+  - type: textarea
+    id: details
+    attributes:
+      label: Steps and expected/actual result
+    validations:
+      required: true
