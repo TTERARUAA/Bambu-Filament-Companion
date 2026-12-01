@@ -8,4 +8,6 @@ This Windows-only Python/Tk application includes small MSVC helpers. They use th
 4. Run `Build-Application.cmd` to produce the portable one-folder build.
 5. Run `python -m unittest discover -s . -p "test_*.py" -v`.
 
+The UI version label is sourced from `version.py` (`APP_VERSION`). Update it for each release before building.
+
 Never put real account data, `BambuNetworkEngine.conf`, databases, printer identifiers, or logs in the build tree. Do not distribute Bambu Studio binaries or certificates. The output requires Bambu Studio installed and signed in.

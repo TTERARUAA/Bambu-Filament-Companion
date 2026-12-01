@@ -10,6 +10,7 @@ import telemetry
 import wheel
 from ui_helpers import spool_swatch_color
 from i18n import LANGUAGES, translate
+from version import APP_VERSION
 
 TITLE='Bambu Filament Companion'
 THEME='dark'
@@ -104,7 +105,11 @@ class App:
  def refresh_titlebar(self,event):
   if event.widget is self.root:self.root.after(80,self.dark_titlebar)
  def setup_style(self):
-  s=ttk.Style();s.theme_use('clam');s.configure('Treeview',background=ROW,fieldbackground=ROW,foreground=TEXT,rowheight=38,borderwidth=0,font=(FONT,10));s.map('Treeview',background=[('selected',color('#32532b'))],foreground=[('selected',color('#ffffff'))]);s.configure('Treeview.Heading',background=PANEL,foreground=TEXT,relief='flat',font=(FONT,9,'bold'));s.configure('TCombobox',fieldbackground=color('#303030'),background=color('#303030'),foreground=TEXT,arrowcolor=TEXT);s.map('TCombobox',fieldbackground=[('readonly',color('#303030'))],foreground=[('readonly',TEXT)]);s.configure('Vertical.TScrollbar',background=color('#505050'),troughcolor=ROW,arrowcolor=ROW,borderwidth=0,arrowsize=0,width=7);s.map('Vertical.TScrollbar',background=[('active',color('#696969'))])
+  s=ttk.Style();s.theme_use('clam');s.configure('Treeview',background=ROW,fieldbackground=ROW,foreground=TEXT,rowheight=38,borderwidth=0,font=(FONT,10));s.map('Treeview',background=[('selected',color('#32532b'))],foreground=[('selected',color('#ffffff'))]);s.configure('Treeview.Heading',background=PANEL,foreground=TEXT,relief='flat',font=(FONT,9,'bold'));self.style_combobox(s);s.configure('Vertical.TScrollbar',background=color('#505050'),troughcolor=ROW,arrowcolor=ROW,borderwidth=0,arrowsize=0,width=7);s.map('Vertical.TScrollbar',background=[('active',color('#696969'))])
+ def style_combobox(self,style):
+  border=color('#3b3b3b');field=color('#303030')
+  style.configure('TCombobox',fieldbackground=field,background=field,foreground=TEXT,arrowcolor=TEXT,bordercolor=border,lightcolor=border,darkcolor=border,focuscolor=border,relief='flat',borderwidth=1,padding=(7,4))
+  style.map('TCombobox',fieldbackground=[('readonly',field),('disabled',BG)],foreground=[('readonly',TEXT),('disabled',MUTED)],bordercolor=[('focus',border),('active',border)],lightcolor=[('focus',border)],darkcolor=[('focus',border)])
  def t(self,text):return translate(self.lang,text)
  def tf(self,text,**values):
   result=self.t(text).format(**values)
@@ -118,7 +123,7 @@ class App:
  def askyesnocancel(self,title,message,*args,**kwargs):return messagebox.askyesnocancel(self.t(title),self.t(message),*args,parent=self.root,**kwargs)
  def choose_first_language(self):
   self.root.minsize(500,390);self.root.geometry('560x420');self.root.update_idletasks();x=(self.root.winfo_screenwidth()-560)//2;y=(self.root.winfo_screenheight()-420)//2;self.root.geometry(f'560x420+{x}+{y}')
-  style=ttk.Style(self.root);style.theme_use('clam');style.configure('TCombobox',fieldbackground=color('#303030'),background=color('#303030'),foreground=TEXT,arrowcolor=TEXT);style.map('TCombobox',fieldbackground=[('readonly',color('#303030'))],foreground=[('readonly',TEXT)])
+  style=ttk.Style(self.root);style.theme_use('clam');self.style_combobox(style)
   panel=tk.Frame(self.root,bg=PANEL,highlightbackground=LINE,highlightthickness=1);panel.place(relx=.5,rely=.5,anchor='center',width=480,height=350)
   brand=tk.Frame(panel,bg=PANEL);brand.pack(fill='x',padx=26,pady=(24,0))
   mark=tk.Canvas(brand,width=28,height=28,bg=PANEL,highlightthickness=0);mark.pack(side='left',padx=(0,10));mark.create_oval(3,3,25,25,fill=GREEN,outline='');mark.create_oval(9,9,19,19,fill=PANEL,outline='')
@@ -167,7 +172,6 @@ class App:
  def build(self):
   top=tk.Frame(self.root,bg=color('#303033'),height=54);top.pack(fill='x');top.pack_propagate(False)
   self.label(top,'Bambu Filament Companion',bg=color('#303033'),font=(FONT,14,'bold')).pack(side='left',padx=20)
-  self.label(top,'Неофициальное дополнение',fg=color('#bbbbbb'),bg=color('#303033'),font=(FONT,9)).pack(side='left')
   self.status=tk.StringVar(value=self.t('Синхронизация…'));tk.Label(top,textvariable=self.status,fg=color('#c5c5c5'),bg=color('#303033'),font=(FONT,9)).pack(side='right',padx=20)
   body=tk.Frame(self.root,bg=BG);body.pack(fill='both',expand=True)
   side=tk.Frame(body,bg=PANEL,width=188);side.pack(side='left',fill='y');side.pack_propagate(False)
@@ -177,6 +181,7 @@ class App:
    b=tk.Button(side,text=self.t(name),anchor='w',command=lambda k=key:self.switch(k),font=(FONT,10),bd=0,relief='flat',fg=TEXT,activeforeground='white',activebackground=color('#414141'),padx=12,pady=9,cursor='hand2');b.pack(fill='x',padx=10,pady=2);self.nav[key]=b
   self.ext=tk.StringVar(value=self.t('Катушка не выбрана'));self.label(side,'Текущая EXT',fg=MUTED,bg=PANEL,font=(FONT,9),anchor='w').pack(fill='x',padx=20,pady=(30,5));tk.Label(side,textvariable=self.ext,fg=TEXT,bg=PANEL,font=(FONT,10),wraplength=145,justify='left',anchor='w').pack(fill='x',padx=20)
   self.partial_label=tk.StringVar(value=self.t('Прерванные: выключено'));self.partial_button=tk.Label(side,textvariable=self.partial_label,bg=color('#303030'),fg=TEXT,font=(FONT,9),anchor='w',padx=10,pady=8,cursor='hand2',wraplength=145,justify='left');self.partial_button.pack(fill='x',padx=10,pady=(18,0));self.partial_button.bind('<Button-1>',lambda e:self.partial_menu())
+  tk.Label(side,text=f"{self.t('Версия')} {APP_VERSION}",bg=PANEL,fg=MUTED,font=(FONT,8),anchor='w').pack(side='bottom',fill='x',padx=20,pady=(8,12))
   self.shell=tk.Frame(body,bg=BG);self.shell.pack(side='left',fill='both',expand=True,padx=22,pady=18)
   self.title=self.label(self.shell,'Катушки',font=(FONT,16,'bold'),anchor='w');self.title.pack(fill='x')
   self.subtitle=tk.StringVar();tk.Label(self.shell,textvariable=self.subtitle,bg=BG,fg=MUTED,font=(FONT,9),anchor='w').pack(fill='x',pady=(3,12))

@@ -102,3 +102,7 @@ _EN.update({"Автоматическая":"Automatic","Автоматическ
 _ES.update({"Автоматическая":"Automática","Автоматическая тема следует оформлению Windows.":"Automática según la apariencia de Windows.","Выберите язык интерфейса":"Elija el idioma de la interfaz","Можно изменить в настройках позже":"Puede cambiarlo más tarde en Ajustes"})
 _FR.update({"Автоматическая":"Automatique","Автоматическая тема следует оформлению Windows.":"Suit automatiquement l’apparence de Windows.","Выберите язык интерфейса":"Choisissez la langue de l’interface","Можно изменить в настройках позже":"Modifiable plus tard dans Paramètres"})
 _ZH.update({"Автоматическая":"自动","Автоматическая тема следует оформлению Windows.":"自动跟随 Windows 外观设置。","Выберите язык интерфейса":"选择界面语言","Можно изменить в настройках позже":"以后可在设置中更改"})
+_EN.update({"Версия":"Version"})
+_ES.update({"Версия":"Versión"})
+_FR.update({"Версия":"Version"})
+_ZH.update({"Версия":"版本"})

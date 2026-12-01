@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.0-beta.4 — interface polish
+
+- Removed the secondary “Unofficial companion” caption from the application header.
+- Restyled the language selector so its border and focus state match the selected dark or light theme.
+- Added a localized version label to the bottom-left of the sidebar, sourced from `version.py` for future release updates.
+
 ## v0.1.0-beta.3 — spool-list startup fix
 
 - Fixed a startup crash when rendering cached spool colors after first-run setup.
