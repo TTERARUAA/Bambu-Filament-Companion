@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.0-beta.3 — spool-list startup fix
+
+- Fixed a startup crash when rendering cached spool colors after first-run setup.
+- Added regression coverage for valid, missing, malformed, and alpha-suffixed spool colors.
+
 ## v0.1.0-beta.2 — language and appearance settings
 
 - Added a first-run language chooser and a separate Settings page.

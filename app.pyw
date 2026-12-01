@@ -8,6 +8,7 @@ import observer as o
 import writer
 import telemetry
 import wheel
+from ui_helpers import spool_swatch_color
 from i18n import LANGUAGES, translate
 
 TITLE='Bambu Filament Companion'
@@ -286,10 +287,9 @@ class App:
   for sid,s in entries:
    active=sid==self.selected; bg=color('#283428') if active else ROW
    row=tk.Frame(self.list,bg=bg,height=75,highlightbackground=LINE,highlightthickness=1);row.pack(fill='x');row.pack_propagate(False)
-   color=str(s.get('color') or color('#777777'))[:7]
-   if len(color)!=7 or not color.startswith('#'):color=color('#777777')
+   swatch_color=spool_swatch_color(s.get('color'))
    sw=tk.Canvas(row,bg=bg,width=40,height=40,highlightthickness=0);sw.pack(side='left',padx=(16,12))
-   try:sw.image=round_image(40,40,11,color)
+   try:sw.image=round_image(40,40,11,swatch_color)
    except (ValueError,tk.TclError):sw.image=round_image(40,40,11,color('#777777'))
    sw.create_image(0,0,image=sw.image,anchor='nw')
    details=tk.Frame(row,bg=bg);details.pack(side='left',fill='both',expand=True,pady=10)
