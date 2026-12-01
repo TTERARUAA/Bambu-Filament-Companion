@@ -8,13 +8,17 @@ An unofficial Windows companion that records filament use from Bambu Lab print j
 
 The screenshot contains synthetic inventory and was captured in preview mode; it is not connected to a Bambu account.
 
+![Language and theme settings in preview mode](docs/screenshots/language-theme-settings.png)
+
+This settings screenshot is also synthetic and shows the Automatic, Dark, and Light theme choices.
+
 ## Available features
 
 - Reads print-job and spool data through the networking component installed with Bambu Studio and its existing signed-in session.
 - Keeps a local SQLite operation ledger and binds a job to the selected physical spool when first observed.
 - Protects against replay of processed jobs; ambiguous spool mappings remain pending for review.
 - Estimates interrupted-job consumption only when sufficient progress/job data exists. Estimates are labeled and may require review.
-- Includes a compact Russian-language desktop interface, system-tray controls, spool selection, history, correction workflow, and mouse-wheel scrolling.
+- Includes a compact desktop interface in Russian, English, Spanish, French, or Simplified Chinese; choose language and theme on first launch and change them later in Settings. Themes are Automatic (follows Windows), Dark, or Light. Includes system-tray controls, spool selection, history, correction workflow, and mouse-wheel scrolling.
 - Synthetic tests use mocked cloud responses and do not write to a real Bambu account.
 
 ## Requirements and supported setup
@@ -37,10 +41,12 @@ Never copy `%LOCALAPPDATA%\\BambuFilamentCompanion`, `BambuNetworkEngine.conf`, 
 ## First run
 
 1. Confirm spool balances in the official Filament Manager.
-2. Start Companion and let it load the inventory and job list.
+2. Start Companion, choose a language on first launch, and let it load the inventory and job list.
 3. Select the physical EXT spool manually before a print when needed; color/material matching cannot distinguish duplicate spools.
 4. Keep automatic accounting disabled until a proposed operation has been reviewed and the first real update has been verified in Bambu Studio/Handy.
 5. Review uncertain and interrupted jobs. Do not treat an estimate as a measured value.
+
+Use **Settings** to change the interface language or choose Automatic (follows Windows), Dark, or Light. Preferences are stored locally on this computer.
 
 ## Data and privacy
 

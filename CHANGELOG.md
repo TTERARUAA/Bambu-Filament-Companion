@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.0-beta.2 — language and appearance settings
+
+- Added a first-run language chooser and a separate Settings page.
+- Redesigned first-run setup as one compact window with language and theme selection.
+- Added Russian, English, Spanish, French, and Simplified Chinese interface options, with saved preferences.
+- Added Automatic (follows Windows), Dark, and Light themes, with live switching and saved preferences.
+- Localized the main navigation, spool/job screens, status labels, tray menu, and common confirmations.
+- Added regression tests for locale selection, translated controls, and preservation of cloud-supplied spool names.
+
 ## v0.1.0-beta.1 — first public beta
 
 - Initial Windows beta with the Companion UI, spool/job review, SQLite ledger, correction flow, and duplicate-operation protections.
