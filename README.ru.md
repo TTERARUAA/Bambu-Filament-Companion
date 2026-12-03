@@ -1,8 +1,14 @@
 # Bambu Filament Companion
 
+**[Скачать для Windows x64](https://github.com/TTERARUAA/Bambu-Filament-Companion/releases/download/v0.1.0-beta.5/BambuFilamentCompanion-v0.1.0-beta.5-win-x64.zip)** · [Beta 5](https://github.com/TTERARUAA/Bambu-Filament-Companion/releases/tag/v0.1.0-beta.5) · [SHA-256](https://github.com/TTERARUAA/Bambu-Filament-Companion/releases/download/v0.1.0-beta.5/BambuFilamentCompanion-v0.1.0-beta.5-win-x64.sha256.txt) · [English](README.md)
+
+**Кому подойдёт:** если вы печатаете на A1 с внешней катушки и хотите учитывать расход по заданиям, не вычитая граммы вручную. Нужна установленная Bambu Studio с выполненным входом. AMS и другие принтеры пока не подтверждены.
+
 Неофициальное приложение для Windows: получает сведения о заданиях Bambu Lab и ведёт локальный журнал расхода, обновляя остатки катушек в Filament Manager Bambu Studio.
 
 > Это независимый проект сообщества; он не связан с Bambu Lab и не одобрен компанией.
+
+![Основное окно на тестовых катушках](docs/screenshots/synthetic-preview.png)
 
 ![Настройки языка и темы в демонстрационном режиме](docs/screenshots/language-theme-settings.png)
 
