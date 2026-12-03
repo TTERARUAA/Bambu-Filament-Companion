@@ -10,4 +10,6 @@ This Windows-only Python/Tk application includes small MSVC helpers. They use th
 
 The UI version label is sourced from `version.py` (`APP_VERSION`). Update it for each release before building.
 
+The `inventory_export.py` module uses only the Python standard library. It writes JSON and CSV to the selected local folder; exports and account data must never be added to a distribution.
+
 Never put real account data, `BambuNetworkEngine.conf`, databases, printer identifiers, or logs in the build tree. Do not distribute Bambu Studio binaries or certificates. The output requires Bambu Studio installed and signed in.

@@ -8,4 +8,8 @@
 
 On first launch, choose the interface language and theme. Later, open **Settings** to choose Automatic (follows Windows), Dark, or Light. Changes apply immediately and are saved locally.
 
+By default, Companion exports the cached spool inventory to `%LOCALAPPDATA%\BambuFilamentCompanion\exports\filament_inventory.json` and `filament_inventory.csv`. Use **Settings → Inventory export** to choose another folder, change the interval, turn automation off, or refresh now. The export uses a successfully fetched inventory snapshot and makes no cloud balance writes. If sync fails, the last valid files are retained and marked stale. See [the format guide](docs/filament-inventory-export.md).
+
 The installer preserves `%LOCALAPPDATA%\BambuFilamentCompanion\data`, SQLite, settings, and logs. Run `Uninstall-Companion.cmd` to remove startup and program files; it intentionally preserves that data folder. Bambu Studio remains required for cloud access. If Windows policy blocks the script, do not disable or bypass that policy; ask the device administrator for an approved installation route.
+
+If Windows denies scheduled-task registration, the installer uses a per-user Startup shortcut that launches Companion hidden in the background. Uninstall removes either autostart entry.

@@ -1,4 +1,5 @@
 import ctypes,json,locale,os,sys,threading,time,tkinter as tk,winreg
+from datetime import datetime
 from tkinter import ttk,messagebox,filedialog,font as tkfont
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent/'vendor'))
@@ -8,6 +9,7 @@ import observer as o
 import writer
 import telemetry
 import wheel
+import inventory_export as inventory
 from ui_helpers import spool_swatch_color
 from i18n import LANGUAGES, translate
 from version import APP_VERSION
@@ -63,12 +65,16 @@ class RoundButton(tk.Canvas):
 class App:
  def __init__(self,hidden=False):
   self.db=o.connect();stored_lang=o.meta(self.db,'language','');self.needs_language=not bool(stored_lang);self.lang=stored_lang or initial_language();self.theme_mode=o.meta(self.db,'theme_mode',o.meta(self.db,'theme','auto'));self.theme_mode=self.theme_mode if self.theme_mode in ('auto','dark','light') else 'auto';set_palette(self.theme_mode)
-  self.root=tk.Tk();self.root.title(TITLE);self.root.geometry('1050x700');self.root.minsize(780,550);self.root.configure(bg=BG)
+  self.preview=bool(os.environ.get('BFC_PREVIEW'))
+  self.root=tk.Tk();self.root.title(TITLE+' [Preview]' if self.preview else TITLE);self.root.geometry('1050x700');self.root.minsize(780,550);self.root.configure(bg=BG)
+  if self.preview:self.root.withdraw()
+  if os.environ.get('BFC_PREVIEW_GEOMETRY'):self.root.geometry(os.environ['BFC_PREVIEW_GEOMETRY'])
   self.root.update_idletasks();self.root.after(150,self.dark_titlebar);self.root.bind('<FocusIn>',self.refresh_titlebar,add='+');self.root.bind('<Map>',lambda e:self.root.after(120,self.dark_titlebar),add='+')
   self.items={};self.selected=None;self.busy=False;self.op_busy=False;self.quitting=False;self.view=os.environ.get('BFC_PREVIEW_VIEW','spools') if os.environ.get('BFC_PREVIEW') else 'spools';self.row_widgets=[];self.geometry_timer=None
+  self.inventory_startup_pending=True
   if self.needs_language:self.choose_first_language()
   geometry=o.meta(self.db,'window_geometry')
-  if geometry:
+  if geometry and not os.environ.get('BFC_PREVIEW_GEOMETRY'):
    try:self.root.geometry(geometry)
    except tk.TclError:pass
   self.root.bind('<Configure>',self.remember_geometry,add='+')
@@ -96,11 +102,14 @@ class App:
    user=ctypes.windll.user32;dwm=ctypes.windll.dwmapi
    user.GetParent.argtypes=[ctypes.c_void_p];user.GetParent.restype=ctypes.c_void_p
    user.SetWindowPos.argtypes=[ctypes.c_void_p,ctypes.c_void_p,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_uint];user.SetWindowPos.restype=ctypes.c_int
+   user.SendMessageW.argtypes=[ctypes.c_void_p,ctypes.c_uint,ctypes.c_void_p,ctypes.c_void_p];user.SendMessageW.restype=ctypes.c_void_p
+   user.RedrawWindow.argtypes=[ctypes.c_void_p,ctypes.c_void_p,ctypes.c_void_p,ctypes.c_uint];user.RedrawWindow.restype=ctypes.c_int
    dwm.DwmSetWindowAttribute.argtypes=[ctypes.c_void_p,ctypes.c_uint,ctypes.c_void_p,ctypes.c_uint];dwm.DwmSetWindowAttribute.restype=ctypes.c_long
-   child=self.root.winfo_id();hwnd=user.GetAncestor(child,2) or user.GetParent(child) or child;value=ctypes.c_int(1 if THEME=='dark' else 0);attributes=(19,20) if sys.getwindowsversion().build<22000 else (20,19)
+   child=self.root.winfo_id();hwnd=user.GetAncestor(child,2) or user.GetParent(child) or child;value=ctypes.c_int(1 if THEME=='dark' else 0);attributes=(20,19)
    for attribute in attributes:
     if dwm.DwmSetWindowAttribute(hwnd,attribute,ctypes.byref(value),ctypes.sizeof(value))==0:break
    user.SetWindowPos(hwnd,None,0,0,0,0,0x0020|0x0002|0x0001|0x0004|0x0010)
+   active=int(user.GetForegroundWindow()==hwnd);user.SendMessageW(hwnd,0x0086,active,0);user.RedrawWindow(hwnd,None,None,0x0400|0x0001|0x0100)
   except Exception:pass
  def refresh_titlebar(self,event):
   if event.widget is self.root:self.root.after(80,self.dark_titlebar)
@@ -198,17 +207,73 @@ class App:
   self.foot=tk.StringVar(value=self.t('Режим наблюдения'));tk.Label(foot,textvariable=self.foot,bg=BG,fg=MUTED,font=(FONT,9),anchor='e').pack(side='right')
   self.switch(self.view if self.view in self.pages else 'spools')
  def build_settings(self):
-  p=self.pages['settings'];self.label(p,'Настройки интерфейса',font=(FONT,14,'bold'),anchor='w').pack(fill='x',pady=(4,18))
+  p=self.pages['settings'];self.label(p,'Настройки интерфейса',font=(FONT,14,'bold'),anchor='w').pack(fill='x',pady=(4,10))
   self.label(p,'Язык интерфейса',fg=MUTED,anchor='w').pack(fill='x',pady=(0,6))
   self.language_choice=tk.StringVar(value=LANGUAGES.get(self.lang,'Русский'));combo=ttk.Combobox(p,textvariable=self.language_choice,state='readonly',values=list(LANGUAGES.values()),width=24);combo.pack(anchor='w');combo.bind('<<ComboboxSelected>>',lambda e:self.apply_preferences())
-  self.label(p,'Язык будет применён сразу',fg=MUTED,anchor='w').pack(fill='x',pady=(5,18))
+  self.label(p,'Язык будет применён сразу',fg=MUTED,anchor='w').pack(fill='x',pady=(5,10))
   self.label(p,'Тема',fg=MUTED,anchor='w').pack(fill='x',pady=(0,6))
   self.theme_choice=tk.StringVar(value=self.theme_mode);row=tk.Frame(p,bg=BG);row.pack(anchor='w')
   for label,mode in (('Автоматическая','auto'),('Тёмная','dark'),('Светлая','light')):self.button(row,label,lambda m=mode:self.choose_theme(m),self.theme_mode==mode).pack(side='left',padx=(0,8))
   self.label(p,'Автоматическая тема следует оформлению Windows.',fg=MUTED,anchor='w').pack(fill='x',pady=(6,0))
-  self.label(p,'Настройки сохраняются на этом компьютере.',fg=MUTED,anchor='w').pack(fill='x',pady=(14,0))
-  self.label(p,'Дополнительные параметры',font=(FONT,11,'bold'),anchor='w').pack(fill='x',pady=(28,6))
-  self.label(p,'Здесь появятся другие настройки.',fg=MUTED,anchor='w').pack(fill='x')
+  self.label(p,'Настройки сохраняются на этом компьютере.',fg=MUTED,anchor='w').pack(fill='x',pady=(10,0))
+  self.label(p,'Экспорт библиотеки',font=(FONT,11,'bold'),anchor='w').pack(fill='x',pady=(18,5))
+  self.label(p,'Локальные файлы для таблиц и внешних приложений.',fg=MUTED,anchor='w').pack(fill='x',pady=(0,8))
+  enabled=o.meta(self.db,'inventory_export_enabled','1')=='1'
+  self.inventory_export_enabled=tk.IntVar(value=int(enabled))
+  export_row=tk.Frame(p,bg=BG);export_row.pack(fill='x',pady=(0,10))
+  self.inventory_export_toggle=tk.Canvas(export_row,width=46,height=26,bg=BG,highlightthickness=0,cursor='hand2');self.inventory_export_toggle.pack(side='left')
+  self.inventory_export_toggle.image=toggle_image(enabled);self.inventory_export_toggle.create_image(0,0,image=self.inventory_export_toggle.image,anchor='nw')
+  self.inventory_export_toggle.bind('<Button-1>',lambda e:self.toggle_inventory_export())
+  self.inventory_export_toggle_text=tk.Label(export_row,text=self.t('Автоэкспорт включён' if enabled else 'Автоэкспорт выключен'),bg=BG,fg=TEXT,font=(FONT,10),cursor='hand2');self.inventory_export_toggle_text.pack(side='left',padx=8)
+  self.inventory_export_toggle_text.bind('<Button-1>',lambda e:self.toggle_inventory_export())
+  interval=o.meta(self.db,'inventory_export_interval','30')
+  if interval not in ('15','30','60'):interval='30'
+  interval_row=tk.Frame(p,bg=BG);interval_row.pack(fill='x',pady=(0,8))
+  self.label(interval_row,'Интервал обновления, минут',fg=MUTED,anchor='w').pack(side='left',padx=(0,10))
+  self.inventory_interval=tk.StringVar(value=interval)
+  interval_box=ttk.Combobox(interval_row,textvariable=self.inventory_interval,state='readonly',values=('15','30','60'),width=6)
+  interval_box.pack(side='left');interval_box.bind('<<ComboboxSelected>>',self.save_inventory_interval)
+  folder=Path(o.meta(self.db,'inventory_export_folder') or str(inventory.default_export_dir()))
+  self.inventory_folder=tk.StringVar(value=str(folder))
+  folder_row=tk.Frame(p,bg=BG);folder_row.pack(fill='x',pady=(0,8))
+  self.label(folder_row,'Папка',fg=MUTED,anchor='w').pack(side='left',padx=(0,10))
+  folder_entry=tk.Entry(folder_row,textvariable=self.inventory_folder,bg=color('#303030'),fg=TEXT,insertbackground=TEXT,relief='flat',font=(FONT,9),state='readonly',readonlybackground=color('#303030'),width=46)
+  folder_entry.pack(side='left',fill='x',expand=True,padx=(0,8))
+  self.button(folder_row,'Выбрать папку',self.choose_inventory_folder).pack(side='left')
+  actions=tk.Frame(p,bg=BG);actions.pack(fill='x',pady=(0,6))
+  self.button(actions,'Обновить сейчас',lambda:self.sync(force_export=True,manual_export=True),True).pack(side='left')
+  self.button(actions,'Открыть папку',self.open_inventory_folder).pack(side='left',padx=8)
+  self.inventory_status=tk.StringVar(value=self.inventory_status_text())
+  tk.Label(p,textvariable=self.inventory_status,bg=BG,fg=MUTED,font=(FONT,9),anchor='w',justify='left',wraplength=690).pack(fill='x',pady=(0,6))
+  self.label(p,'Файлы содержат только локальную библиотеку катушек; идентификаторы и история заданий не экспортируются.',fg=MUTED,font=(FONT,9),anchor='w',wraplength=690,justify='left').pack(fill='x')
+ def inventory_status_text(self):
+  state=o.meta(self.db,'inventory_export_status','never')
+  when=o.meta(self.db,'inventory_export_last_sync','')
+  if state=='disabled':return self.t('Автоэкспорт выключен')
+  if state=='fresh':return self.t('Данные актуальны')+(' · '+when.replace('T',' ')[:16]+' UTC' if when else '')
+  if state=='stale':return self.t('Данные устарели; сохранена последняя успешная библиотека')+(' · '+when.replace('T',' ')[:16]+' UTC' if when else '')
+  if state=='error':return self.t('Экспорт не выполнен; предыдущие файлы сохранены')
+  return self.t('Экспорт ещё не выполнялся')
+ def refresh_inventory_status(self):
+  if hasattr(self,'inventory_status'):self.inventory_status.set(self.inventory_status_text())
+ def toggle_inventory_export(self):
+  enabled=not bool(self.inventory_export_enabled.get());self.inventory_export_enabled.set(int(enabled))
+  with self.db:o.put(self.db,'inventory_export_enabled','1' if enabled else '0');o.put(self.db,'inventory_export_status','never' if enabled else 'disabled')
+  self.inventory_export_toggle.image=toggle_image(enabled);self.inventory_export_toggle.delete('all');self.inventory_export_toggle.create_image(0,0,image=self.inventory_export_toggle.image,anchor='nw')
+  self.inventory_export_toggle_text.configure(text=self.t('Автоэкспорт включён' if enabled else 'Автоэкспорт выключен'));self.refresh_inventory_status()
+  if enabled:self.sync(force_export=True,allow_auto_write=False)
+ def save_inventory_interval(self,event=None):
+  value=self.inventory_interval.get()
+  if value in ('15','30','60'):
+   with self.db:o.put(self.db,'inventory_export_interval',value)
+ def choose_inventory_folder(self):
+  path=filedialog.askdirectory(title=self.t('Папка экспорта библиотеки'),initialdir=self.inventory_folder.get(),mustexist=False,parent=self.root)
+  if not path:return
+  self.inventory_folder.set(path)
+  with self.db:o.put(self.db,'inventory_export_folder',path)
+  self.sync(force_export=True,allow_auto_write=False)
+ def open_inventory_folder(self):
+  path=Path(self.inventory_folder.get());path.mkdir(parents=True,exist_ok=True);os.startfile(str(path))
  def choose_theme(self,theme):
   self.theme_choice.set(theme);self.apply_preferences()
  def build_spools(self):
@@ -430,7 +495,7 @@ class App:
    def ready(plan):
     prompt=self.tf('Задание: {title}\nРасход: {previous:.2f} → {target:.2f} g\nОстаток: {old} → {new} g\n\nЗаписать изменение в Bambu Cloud?\nНе меняйте остаток в других приложениях во время записи.',**plan)
     if self.askyesno('Подтверждение корректировки',prompt):
-     self.background(lambda d:writer.correction_submit(d,plan,writer.Cloud()),lambda _:self.showinfo('Готово','Корректировка сохранена и проверена.'))
+     self.background(lambda d:writer.correction_submit(d,plan,writer.Cloud()),lambda _: (self.sync(force_export=True),self.showinfo('Готово','Корректировка сохранена и проверена.')))
    self.background(lambda d:writer.correction_preview(d,job,target,writer.Cloud()),ready)
   buttons=tk.Frame(frame,bg=PANEL);buttons.pack(fill='x',pady=(16,0));self.button(buttons,'Проверить',prepare,True).pack(side='left');self.button(buttons,'Отмена',dialog.destroy).pack(side='left',padx=8);dialog.bind('<Return>',lambda e:prepare());dialog.bind('<Escape>',lambda e:dialog.destroy())
  def attach_gcode(self):
@@ -450,7 +515,7 @@ class App:
    s=self.items.get(plan['spool_id'],{});n=s.get('note') or s.get('filamentName') or 'Катушка'
    prompt=self.tf('Задание: {title}\nКатушка: {spool}\n{usage_label}: {grams:.2f} g\nМетод: {method}\nОстаток: {old} → {new} g\n\nЗаписать новый остаток в Bambu Cloud?\n\nПри параллельном изменении в Studio или Handy возможен конфликт. Не меняйте остаток во время записи.',title=plan['title'],spool=n,usage_label=self.t('Примерный расход' if plan['partial'] else 'Оценка слайсера'),grams=plan['grams'],method=plan['method'],old=plan['old'],new=plan['new'])
    if self.askyesno('Подтверждение списания',prompt):
-    self.background(lambda d:writer.submit(d,plan,writer.Cloud()),lambda result:self.showinfo('Готово',('Дробный расход сохранён локально; целый остаток пока не изменился.' if result['old']==result['new'] else 'Облако вернуло новый остаток. Проверьте его в Bambu Studio и Handy.')))
+    self.background(lambda d:writer.submit(d,plan,writer.Cloud()),lambda result:(self.sync(force_export=True),self.showinfo('Готово',('Дробный расход сохранён локально; целый остаток пока не изменился.' if result['old']==result['new'] else 'Облако вернуло новый остаток. Проверьте его в Bambu Studio и Handy.'))))
   self.background(lambda d:writer.preview(d,job,writer.Cloud()),ready)
  def check_first(self):
   job=self.selected_job()
@@ -473,32 +538,92 @@ class App:
   try:writer.set_auto(self.db,enabled)
   except Exception as e:self.showwarning('Автоматический учёт',str(e))
   self.render()
- def sync(self):
+ def _export_inventory(self,db,force=False,manual=False):
+  enabled=o.meta(db,'inventory_export_enabled','1')=='1'
+  folder=o.meta(db,'inventory_export_folder') or str(inventory.default_export_dir())
+  if not enabled and not manual:
+   interval=int(o.meta(db,'inventory_export_interval','30') or '30')
+   if interval not in (15,30,60):interval=30
+   previous=o.meta(db,'inventory_export_generated_at')
+   try:expired=not previous or (time.time()-datetime.fromisoformat(previous.replace('Z','+00:00')).timestamp())>=interval*60
+   except (TypeError,ValueError,OverflowError):expired=True
+   if expired or o.meta(db,'cloud')!='ok':
+    try:inventory.mark_stale(folder)
+    except Exception:pass
+   with db:o.put(db,'inventory_export_status','disabled')
+   return False
+  if o.meta(db,'cloud')!='ok' or not o.meta(db,'last_sync'):
+   exists=inventory.mark_stale(folder)
+   with db:o.put(db,'inventory_export_status','stale' if exists else 'error')
+   return False
+  interval=int(o.meta(db,'inventory_export_interval','30') or '30')
+  if interval not in (15,30,60):interval=30
+  previous=o.meta(db,'inventory_export_generated_at')
+  if previous and not force:
+   try:
+    elapsed=(time.time()-datetime.fromisoformat(previous.replace('Z','+00:00')).timestamp())/60
+    if elapsed<interval:return False
+   except (TypeError,ValueError,OverflowError):pass
+  try:
+   rows=[json.loads(r['payload']) for r in db.execute('SELECT payload FROM spools ORDER BY rowid')]
+   result=inventory.export_snapshot(rows,o.meta(db,'last_sync'),o.meta(db,'cloud'),folder,interval_minutes=interval)
+   with db:
+    o.put(db,'inventory_export_generated_at',result['generated_at'])
+    o.put(db,'inventory_export_last_sync',o.meta(db,'last_sync'))
+    o.put(db,'inventory_export_status',result['freshness'])
+    o.put(db,'inventory_export_count',result['count'])
+   return True
+  except Exception as e:
+   exists=inventory.mark_stale(folder)
+   with db:
+    o.put(db,'inventory_export_status','stale' if exists else 'error')
+    o.event(db,'WARN','Экспорт библиотеки не выполнен; предыдущие файлы сохранены ('+type(e).__name__+')')
+   return False
+ def sync(self,force_export=False,manual_export=False,allow_auto_write=True):
   if self.busy:return
+  if manual_export:allow_auto_write=False
   self.busy=True;self.status.set('Облако: синхронизация…');notice=[]
   def work():
-   db=None
+   db=None;sync_ok=False;force=force_export or self.inventory_startup_pending;auto_write=False;write_attempted=False
    try:
-    db=o.connect();known={r[0] for r in db.execute("SELECT id FROM jobs WHERE state IN ('proposed','review','partial_review','failed')")};o.poll(db)
-    for item in db.execute("SELECT id,title,state FROM jobs WHERE state IN ('proposed','review','partial_review','failed')"):
-     if item['id'] not in known:notice.append(('Проверьте задание',item['title'] or 'Новое задание'))
-    if o.meta(db,'auto_enabled')=='1' and o.meta(db,'first_verified')=='1' and not self.op_busy:
-     ready=list(db.execute("SELECT id FROM jobs WHERE state IN ('proposed','partial_auto') ORDER BY start"))
-     for row in ready:
-      if o.meta(db,'auto_enabled')!='1':break
-      try:
-       plan=writer.preview(db,row['id'],writer.Cloud());writer.submit(db,plan,writer.Cloud(),require_auto=True);notice.append(('Списание выполнено',plan['title']))
-      except Exception as e:
-       with db:o.put(db,'auto_enabled','0');o.event(db,'ERROR','Автоматический учёт остановлен: '+str(e))
-       notice.append(('Нужна сверка',str(e)));break
-   except Exception:pass
+    db=o.connect()
+    try:
+     known={r[0] for r in db.execute("SELECT id FROM jobs WHERE state IN ('proposed','review','partial_review','failed')")};o.poll(db)
+     sync_ok=True
+     for item in db.execute("SELECT id,title,state FROM jobs WHERE state IN ('proposed','review','partial_review','failed')"):
+      if item['id'] not in known:notice.append(('Проверьте задание',item['title'] or 'Новое задание'))
+     if allow_auto_write and o.meta(db,'auto_enabled')=='1' and o.meta(db,'first_verified')=='1' and not self.op_busy:
+      ready=list(db.execute("SELECT id FROM jobs WHERE state IN ('proposed','partial_auto') ORDER BY start"))
+      for row in ready:
+       if o.meta(db,'auto_enabled')!='1':break
+       try:
+        plan=writer.preview(db,row['id'],writer.Cloud());write_attempted=True;writer.submit(db,plan,writer.Cloud(),require_auto=True);notice.append(('Списание выполнено',plan['title']));auto_write=True;force=True
+       except Exception as e:
+        with db:o.put(db,'auto_enabled','0');o.event(db,'ERROR','Автоматический учёт остановлен: '+str(e))
+        notice.append(('Нужна сверка',str(e)));break
+     if write_attempted:
+      try:o.poll(db);sync_ok=True
+      except Exception:sync_ok=False
+    except Exception:
+     sync_ok=False
+    if sync_ok:
+     self._export_inventory(db,force=force,manual=manual_export)
+    else:
+     folder=o.meta(db,'inventory_export_folder') or str(inventory.default_export_dir())
+     try:exists=inventory.mark_stale(folder)
+     except Exception:exists=False
+     state='stale' if exists else 'error'
+     if o.meta(db,'inventory_export_enabled','1')!='1' and not manual_export:state='disabled'
+     with db:o.put(db,'inventory_export_status',state)
    finally:
     if db:db.close()
-    try:self.root.after(0,lambda:self.finished(notice))
+    try:self.root.after(0,lambda:self.finished(notice,sync_ok))
     except RuntimeError:pass
   threading.Thread(target=work,daemon=True).start()
- def finished(self,notice=None):
-  self.busy=False;self.render()
+ def finished(self,notice=None,sync_ok=False):
+  self.busy=False
+  if sync_ok:self.inventory_startup_pending=False
+  self.refresh_inventory_status();self.render()
   for title,msg in (notice or []):
    try:self.tray.notify(msg,title)
    except Exception:pass
@@ -509,11 +634,29 @@ class App:
  def tray_open(self,*_):self.root.after(0,self.show)
  def tray_quit(self,*_):self.root.after(0,self.quit)
  def quit(self):self.quitting=True;self.telemetry_stop.set();self.tray.stop();self.db.close();self.root.destroy()
- def run(self):self.root.mainloop()
+ def run(self):
+  if self.preview:
+   self.root.update_idletasks()
+   try:
+    bounds=[int(v) for v in os.environ.get('BFC_PREVIEW_BOUNDS','-1800,140,1100,760').split(',')]
+    if len(bounds)==4:
+     user=ctypes.windll.user32;user.GetAncestor.argtypes=[ctypes.c_void_p,ctypes.c_uint];user.GetAncestor.restype=ctypes.c_void_p
+     user.SetWindowPos.argtypes=[ctypes.c_void_p,ctypes.c_void_p,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_uint];user.SetWindowPos.restype=ctypes.c_int
+     user.ShowWindow.argtypes=[ctypes.c_void_p,ctypes.c_int];user.ShowWindow.restype=ctypes.c_int
+     user.GetWindowLongW.argtypes=[ctypes.c_void_p,ctypes.c_int];user.GetWindowLongW.restype=ctypes.c_long
+     user.SetWindowLongW.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.c_long];user.SetWindowLongW.restype=ctypes.c_long
+     hwnd=user.GetAncestor(self.root.winfo_id(),2) or self.root.winfo_id()
+     user.SetWindowLongW(hwnd,-20,user.GetWindowLongW(hwnd,-20)|0x08000000)
+     self.root.deiconify();self.root.update_idletasks()
+     user.SetWindowPos(hwnd,None,*bounds,0x0010|0x0040)
+     user.ShowWindow(hwnd,4)
+   except (ValueError,OSError):self.root.deiconify()
+  self.root.mainloop()
 if __name__=='__main__':
  kernel=ctypes.windll.kernel32;kernel.CreateMutexW.restype=ctypes.c_void_p;mutex=kernel.CreateMutexW(None,False,'Local\\BambuFilamentObserverPreview' if os.environ.get('BFC_PREVIEW') else 'Local\\BambuFilamentObserverApp')
  if kernel.GetLastError()==183:
-  hwnd=ctypes.windll.user32.FindWindowW(None,TITLE)
-  if hwnd:ctypes.windll.user32.ShowWindow(hwnd,9);ctypes.windll.user32.SetForegroundWindow(hwnd)
+  if not os.environ.get('BFC_PREVIEW'):
+   hwnd=ctypes.windll.user32.FindWindowW(None,TITLE)
+   if hwnd:ctypes.windll.user32.ShowWindow(hwnd,9);ctypes.windll.user32.SetForegroundWindow(hwnd)
   sys.exit(0)
  App('--background' in sys.argv).run()

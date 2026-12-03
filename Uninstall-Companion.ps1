@@ -14,8 +14,10 @@ if (-not $TestMode) {
   try { Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue } catch {}
   $desktop = [Environment]::GetFolderPath('Desktop')
   $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+  $startup = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup'
   Remove-Item -LiteralPath (Join-Path $desktop 'Bambu Filament Companion.lnk') -Force -ErrorAction SilentlyContinue
   Remove-Item -LiteralPath (Join-Path $startMenu 'Bambu Filament Companion.lnk') -Force -ErrorAction SilentlyContinue
+  Remove-Item -LiteralPath (Join-Path $startup 'Bambu Filament Companion.lnk') -Force -ErrorAction SilentlyContinue
 }
 if (Test-Path -LiteralPath $install) {
     foreach ($name in @('BambuFilamentCompanion.exe','BambuNetworkBridge.exe','telemetry_listener.exe','Refresh-StudioFilament.ps1','Uninstall-Companion.ps1','_internal')) {

@@ -87,6 +87,40 @@ _EN.update({
 "Задание: {title}\nКатушка: {spool}\n{usage_label}: {grams:.2f} g\nМетод: {method}\nОстаток: {old} → {new} g\n\nЗаписать новый остаток в Bambu Cloud?\n\nПри параллельном изменении в Studio или Handy возможен конфликт. Не меняйте остаток во время записи.":"Job: {title}\nSpool: {spool}\n{usage_label}: {grams:.2f} g\nMethod: {method}\nBalance: {old} → {new} g\n\nWrite the new balance to Bambu Cloud?\n\nConcurrent edits in Studio or Handy may conflict. Do not edit the balance during this write."
 })
 
+_EXPORT_EN = {
+"Экспорт библиотеки":"Inventory export", "Локальные файлы для таблиц и внешних приложений.":"Local files for spreadsheets and other apps.",
+"Автоэкспорт включён":"Automatic export on", "Автоэкспорт выключен":"Automatic export off", "Интервал обновления, минут":"Refresh interval, minutes",
+"Папка":"Folder", "Выбрать папку":"Choose folder", "Обновить сейчас":"Update now", "Открыть папку":"Open folder",
+"Данные актуальны":"Inventory is current", "Данные устарели; сохранена последняя успешная библиотека":"Inventory is stale; the last successful snapshot was kept",
+"Экспорт не выполнен; предыдущие файлы сохранены":"Export failed; previous files were kept", "Экспорт ещё не выполнялся":"Inventory has not been exported yet",
+"Папка экспорта библиотеки":"Choose inventory export folder", "Файлы содержат только локальную библиотеку катушек; идентификаторы и история заданий не экспортируются.":"Files contain only the local spool inventory; identifiers and job history are not exported."
+}
+_EXPORT_ES = {
+"Экспорт библиотеки":"Exportar inventario", "Локальные файлы для таблиц и внешних приложений.":"Archivos locales para hojas de cálculo y otras aplicaciones.",
+"Автоэкспорт включён":"Exportación automática activada", "Автоэкспорт выключен":"Exportación automática desactivada", "Интервал обновления, минут":"Intervalo de actualización, minutos",
+"Папка":"Carpeta", "Выбрать папку":"Elegir carpeta", "Обновить сейчас":"Actualizar ahora", "Открыть папку":"Abrir carpeta",
+"Данные актуальны":"Inventario actualizado", "Данные устарели; сохранена последняя успешная библиотека":"Inventario desactualizado; se conservó la última copia válida",
+"Экспорт не выполнен; предыдущие файлы сохранены":"No se pudo exportar; se conservaron los archivos anteriores", "Экспорт ещё не выполнялся":"Aún no se ha exportado el inventario",
+"Папка экспорта библиотеки":"Elegir carpeta de exportación", "Файлы содержат только локальную библиотеку катушек; идентификаторы и история заданий не экспортируются.":"Los archivos solo contienen el inventario local; no se exportan identificadores ni el historial de trabajos."
+}
+_EXPORT_FR = {
+"Экспорт библиотеки":"Export de l’inventaire", "Локальные файлы для таблиц и внешних приложений.":"Fichiers locaux pour les feuilles de calcul et autres applications.",
+"Автоэкспорт включён":"Export automatique activé", "Автоэкспорт выключен":"Export automatique désactivé", "Интервал обновления, минут":"Intervalle de mise à jour, minutes",
+"Папка":"Dossier", "Выбрать папку":"Choisir un dossier", "Обновить сейчас":"Mettre à jour", "Открыть папку":"Ouvrir le dossier",
+"Данные актуальны":"Inventaire à jour", "Данные устарели; сохранена последняя успешная библиотека":"Inventaire obsolète ; le dernier instantané valide a été conservé",
+"Экспорт не выполнен; предыдущие файлы сохранены":"Échec de l’export ; les fichiers précédents ont été conservés", "Экспорт ещё не выполнялся":"L’inventaire n’a pas encore été exporté",
+"Папка экспорта библиотеки":"Choisir le dossier d’export de l’inventaire", "Файлы содержат только локальную библиотеку катушек; идентификаторы и история заданий не экспортируются.":"Les fichiers contiennent uniquement l’inventaire local ; les identifiants et l’historique des tâches ne sont pas exportés."
+}
+_EXPORT_ZH = {
+"Экспорт библиотеки":"耗材库导出", "Локальные файлы для таблиц и внешних приложений.":"供电子表格和其他应用使用的本地文件。",
+"Автоэкспорт включён":"自动导出已开启", "Автоэкспорт выключен":"自动导出已关闭", "Интервал обновления, минут":"更新间隔（分钟）",
+"Папка":"文件夹", "Выбрать папку":"选择文件夹", "Обновить сейчас":"立即更新", "Открыть папку":"打开文件夹",
+"Данные актуальны":"库存数据为最新", "Данные устарели; сохранена последняя успешная библиотека":"库存数据已过期；已保留最近一次成功快照",
+"Экспорт не выполнен; предыдущие файлы сохранены":"导出失败；已保留之前的文件", "Экспорт ещё не выполнялся":"尚未导出库存",
+"Папка экспорта библиотеки":"选择库存导出文件夹", "Файлы содержат только локальную библиотеку катушек; идентификаторы и история заданий не экспортируются.":"文件仅包含本地线轴库存；不会导出标识符或任务历史。"
+}
+_EN.update(_EXPORT_EN); _ES.update(_EXPORT_ES); _FR.update(_EXPORT_FR); _ZH.update(_EXPORT_ZH)
+
 CATALOGS = {"en": _EN, "es": _ES, "fr": _FR, "zh": _ZH}
 
 def translate(language, text):

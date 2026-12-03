@@ -32,6 +32,12 @@ class ObserverSafety(unittest.TestCase):
   o.select_spool(self.db,'1001',self.start-5)
   def online(k,*args):return {'hits':[self.a,self.b]} if k=='spools' else {'hits':[dict(self.task,status=2)]}
   o.poll(self.db,online); self.assertEqual(self.job()['spool_id'],'1001'); self.assertEqual(o.meta(self.db,'cloud'),'ok')
+ def test_incomplete_spool_snapshot_does_not_replace_last_library(self):
+  for hits in ([dict(id=f'truncated-{i}',netWeight=1) for i in range(200)],[]):
+   def fetch(kind,*args):return {'hits':hits} if kind=='spools' else {'hits':[]}
+   with self.assertRaises(ValueError):o.poll(self.db,fetch)
+   self.assertEqual({r[0] for r in self.db.execute('SELECT id FROM spools')},{'1001','1002'})
+   self.assertEqual(o.meta(self.db,'cloud'),'error')
  def test_manual_cloud_weight_change_stays_untouched(self):
   self.a['netWeight']=123; self.sync(self.task)
   import json

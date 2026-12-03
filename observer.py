@@ -253,7 +253,11 @@ def poll(d, fetch=api):
         if total is not None:
             try:total=int(total)
             except (TypeError,ValueError):raise ValueError('Неизвестный размер облачной библиотеки')
-            if total<0 or total>len(sp):raise ValueError('Облачная библиотека загружена не полностью')
+            if total<0 or total!=len(sp):raise ValueError('Облачная библиотека загружена не полностью')
+        elif len(sp)>=200:
+            raise ValueError('Ответ достиг предела списка катушек; полнота не подтверждена')
+        elif not sp and d.execute('SELECT 1 FROM spools LIMIT 1').fetchone():
+            raise ValueError('Пустой ответ не подтверждает удаление сохранённой библиотеки')
         while True:
             page=fetch('tasks',offset,100); hit=page['hits']; tasks.extend(hit)
             if not baseline or not hit or len(hit)<100 or any(int(x.get('id',0))<=baseline for x in hit): break

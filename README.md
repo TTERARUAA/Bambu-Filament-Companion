@@ -19,6 +19,7 @@ This settings screenshot is also synthetic and shows the Automatic, Dark, and Li
 - Protects against replay of processed jobs; ambiguous spool mappings remain pending for review.
 - Estimates interrupted-job consumption only when sufficient progress/job data exists. Estimates are labeled and may require review.
 - Includes a compact desktop interface in Russian, English, Spanish, French, or Simplified Chinese; choose language and theme on first launch and change them later in Settings. Themes are Automatic (follows Windows), Dark, or Light. Includes system-tray controls, spool selection, history, correction workflow, and mouse-wheel scrolling.
+- Can export the last complete spool-library snapshot to local JSON and CSV files for other tools. Exports run at startup, on a configurable interval, and after confirmed balance changes; identifiers, printer/account data, and print history are excluded. See [the export format](docs/filament-inventory-export.md).
 - Synthetic tests use mocked cloud responses and do not write to a real Bambu account.
 
 ## Requirements and supported setup
@@ -47,6 +48,8 @@ Never copy `%LOCALAPPDATA%\\BambuFilamentCompanion`, `BambuNetworkEngine.conf`, 
 5. Review uncertain and interrupted jobs. Do not treat an estimate as a measured value.
 
 Use **Settings** to change the interface language or choose Automatic (follows Windows), Dark, or Light. Preferences are stored locally on this computer.
+
+In **Settings → Inventory export**, automatic export can be enabled or disabled, its interval and folder can be changed, and the snapshot can be refreshed manually. Export reads the inventory Companion has already fetched and performs no cloud writes.
 
 ## Data and privacy
 

@@ -24,3 +24,5 @@ data/
 *.bak
 *.zip
 *.sha256
+filament_inventory.json
+filament_inventory.csv

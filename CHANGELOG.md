@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.1.0-beta.5 — local filament inventory export
+
+- Added privacy-filtered JSON and CSV inventory exports from the last complete Companion spool snapshot.
+- Added automatic startup/interval export, refresh after confirmed balance changes, manual refresh, folder selection/opening, and freshness status.
+- Export refresh is read-only and cannot trigger a pending automatic balance write.
+- Each output file is replaced atomically; a failed or incomplete sync keeps the previous snapshot and marks it stale.
+- Added sensitive-note redaction and excluded cloud spool IDs, printer/account identifiers, and print history.
+- Rejects truncated or contradictory spool snapshots so a partial cloud response cannot replace the last trusted inventory.
+- Keeps the Settings export controls visible in a standard window and applies the Windows dark-caption attribute before its legacy fallback.
+- Installer falls back to a per-user Startup shortcut if Windows denies scheduled-task registration, and uninstall removes that fallback.
+- Added export documentation in English and Russian.
+
 ## v0.1.0-beta.4 — interface polish
 
 - Removed the secondary “Unofficial companion” caption from the application header.
