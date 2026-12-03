@@ -1,4 +1,6 @@
-# Bambu Filament Companion
+# Bambu Filament Companion: filament tracker for Bambu Lab A1
+
+**По-русски:** учёт расхода филамента Bambu Lab A1 с внешней катушки и экспорт остатков катушек в JSON и CSV. [Инструкция на русском](README.ru.md).
 
 **[Download for Windows x64](https://github.com/TTERARUAA/Bambu-Filament-Companion/releases/download/v0.1.0-beta.5/BambuFilamentCompanion-v0.1.0-beta.5-win-x64.zip)** · [Beta 5 release notes](https://github.com/TTERARUAA/Bambu-Filament-Companion/releases/tag/v0.1.0-beta.5) · [SHA-256](https://github.com/TTERARUAA/Bambu-Filament-Companion/releases/download/v0.1.0-beta.5/BambuFilamentCompanion-v0.1.0-beta.5-win-x64.sha256.txt) · [Русский](README.ru.md)
 
@@ -15,6 +17,10 @@ The screenshot contains synthetic inventory and was captured in preview mode; it
 ![Language and theme settings in preview mode](docs/screenshots/language-theme-settings.png)
 
 This settings screenshot is also synthetic and shows the Automatic, Dark, and Light theme choices.
+
+## How to export the Bambu filament inventory
+
+On Windows, open **Settings → Inventory export** and enable JSON or CSV export. Companion writes the last complete spool inventory it has fetched through the signed-in Bambu Studio integration. Export itself does not change spool balances. [See the format and freshness fields](docs/filament-inventory-export.md).
 
 ## Available features
 
