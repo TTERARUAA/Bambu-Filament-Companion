@@ -1,5 +1,9 @@
 # Bambu Filament Companion
 
+**[Download for Windows x64](https://github.com/TTERARUAA/Bambu-Filament-Companion/releases/download/v0.1.0-beta.5/BambuFilamentCompanion-v0.1.0-beta.5-win-x64.zip)** · [Beta 5 release notes](https://github.com/TTERARUAA/Bambu-Filament-Companion/releases/tag/v0.1.0-beta.5) · [SHA-256](https://github.com/TTERARUAA/Bambu-Filament-Companion/releases/download/v0.1.0-beta.5/BambuFilamentCompanion-v0.1.0-beta.5-win-x64.sha256.txt) · [Русский](README.ru.md)
+
+**Who it’s for:** A1 users printing from an external spool who want to track grams used per print without doing the subtraction manually. Requires an existing Bambu Studio sign-in. AMS and other printers are not validated.
+
 An unofficial Windows companion that records filament use from Bambu Lab print jobs and updates spool balances in the Bambu Studio Filament Manager.
 
 > This community project is independent and is not affiliated with or endorsed by Bambu Lab.
